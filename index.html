@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kana Jump Game - Escape the Chicken!</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Retro Computer', monospace;
+            background: #1a1a2e;
+            overflow: hidden;
+            color: #00ff00;
+        }
+
+        #gameContainer {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: linear-gradient(180deg, #0f3460 0%, #16213e 50%, #0f3460 100%);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(180deg, #0f3460 0%, #16213e 50%, #0f3460 100%);
+        }
+
+        #startScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .title {
+            font-size: 3em;
+            color: #ff006e;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff006e;
+            text-align: center;
+        }
+
+        .subtitle {
+            font-size: 1.5em;
+            color: #00d4ff;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+
+        .characterSelect {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 40px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .charBtn {
+            padding: 15px 25px;
+            font-size: 1em;
+            border: 2px solid #00d4ff;
+            background: transparent;
+            color: #00d4ff;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .charBtn:hover {
+            background: #00d4ff;
+            color: #1a1a2e;
+            box-shadow: 0 0 20px #00d4ff;
+        }
+
+        .charBtn.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: #666;
+            color: #666;
+        }
+
+        .charBtn.locked:hover {
+            background: transparent;
+            color: #666;
+            box-shadow: none;
+        }
+
+        .startBtn {
+            padding: 15px 50px;
+            font-size: 1.2em;
+            border: 3px solid #ff006e;
+            background: #ff006e;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(255, 0, 110, 0.5);
+        }
+
+        .startBtn:hover {
+            box-shadow: 0 0 30px #ff006e;
+            transform: scale(1.05);
+        }
+
+        .startBtn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        #hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            color: #00ff00;
+            font-size: 1.2em;
+            z-index: 500;
+            text-shadow: 0 0 10px #00ff00;
+        }
+
+        .hud-item {
+            margin-bottom: 10px;
+        }
+
+        #levelUpScreen {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(26, 26, 46, 0.95);
+            padding: 40px;
+            border: 3px solid #ff006e;
+            z-index: 2000;
+            text-align: center;
+            display: none;
+            border-radius: 10px;
+        }
+
+        #levelUpScreen.show {
+            display: block;
+        }
+
+        .levelUpMsg {
+            font-size: 2em;
+            color: #ff006e;
+            margin-bottom: 20px;
+            text-shadow: 0 0 20px #ff006e;
+        }
+
+        .unlockedChar {
+            font-size: 1.5em;
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .continueBtn {
+            padding: 10px 30px;
+            font-size: 1em;
+            border: 2px solid #00ff00;
+            background: #00ff00;
+            color: #1a1a2e;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .continueBtn:hover {
+            box-shadow: 0 0 20px #00ff00;
+        }
+
+        #gameOverScreen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1500;
+            display: none;
+        }
+
+        #gameOverScreen.show {
+            display: flex;
+        }
+
+        .gameOverText {
+            font-size: 3em;
+            color: #ff006e;
+            margin-bottom: 30px;
+        }
+
+        .statsText {
+            font-size: 1.5em;
+            color: #00d4ff;
+            margin-bottom: 20px;
+        }
+
+        .restartBtn {
+            padding: 15px 50px;
+            font-size: 1.2em;
+            border: 3px solid #00ff00;
+            background: #00ff00;
+            color: #1a1a2e;
+            cursor: pointer;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .restartBtn:hover {
+            box-shadow: 0 0 30px #00ff00;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+
+        <div id="startScreen">
+            <div class="title">🐔 ESCAPE THE CHICKEN! 🐔</div>
+            <div class="subtitle">A Stranger Things Game</div>
+            <div style="color: #00d4ff; margin-bottom: 30px; text-align: center; max-width: 600px;">
+                <p>Jump over cars, lift vehicles, and escape the chicken!</p>
+                <p style="margin-top: 10px; font-size: 0.9em;">💡 Unlock friends at Level 1!</p>
+            </div>
+            <div style="margin-bottom: 30px; font-size: 1em; color: #ffcc00;">
+                Choose your character:
+            </div>
+            <div class="characterSelect" id="characterSelect">
+                <button class="charBtn" data-char="Kana" data-unlocked="true">👧 Kana</button>
+                <button class="charBtn locked" data-char="Will" data-unlocked="false">👦 Will</button>
+                <button class="charBtn locked" data-char="Lucas" data-unlocked="false">👦 Lucas</button>
+                <button class="charBtn locked" data-char="Max" data-unlocked="false">👧 Max</button>
+                <button class="charBtn locked" data-char="Mike" data-unlocked="false">👦 Mike</button>
+                <button class="charBtn locked" data-char="Dustin" data-unlocked="false">👦 Dustin</button>
+            </div>
+            <button class="startBtn" id="startBtn" disabled>START GAME</button>
+        </div>
+
+        <div id="gameOverScreen">
+            <div class="gameOverText">CAUGHT BY THE CHICKEN!</div>
+            <div class="statsText">Level: <span id="finalLevel">0</span></div>
+            <div class="statsText">Distance: <span id="finalDistance">0</span>m</div>
+            <div class="statsText">Vehicles Lifted: <span id="finalVehicles">0</span></div>
+            <button class="restartBtn" id="restartBtn">PLAY AGAIN</button>
+        </div>
+
+        <div id="levelUpScreen">
+            <div class="levelUpMsg">🎉 LEVEL 1 COMPLETE! 🎉</div>
+            <div class="unlockedChar" id="unlockedCharMsg"></div>
+            <button class="continueBtn" id="continueBtn">CONTINUE</button>
+        </div>
+
+        <div id="hud">
+            <div class="hud-item">👧 <span id="playerName">Kana</span></div>
+            <div class="hud-item">📊 Level: <span id="level">0</span></div>
+            <div class="hud-item">📏 Distance: <span id="distance">0</span>m</div>
+            <div class="hud-item">🚗 Vehicles: <span id="vehicles">0</span></div>
+            <div class="hud-item">🌧️ <span id="weather"></span></div>
+            <div class="hud-item" style="margin-top: 20px; color: #ffcc00;">
+                💡 SPACE to JUMP | SHIFT to LIFT
+            </div>
+        </div>
+    </div>
+
+    <script src="game.js"></script>
+</body>
+</html>
