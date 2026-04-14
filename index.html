@@ -15,7 +15,7 @@
             font-family: 'Retro Computer', monospace;
             background: #1a1a2e;
             overflow: hidden;
-            color: #00ff00;
+            color: #001eff;
         }
 
         #gameContainer {
@@ -215,6 +215,34 @@
             margin-bottom: 20px;
         }
 
+        .friendSelect {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        .friendSelectMsg {
+            color: #00d4ff;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .friendBtn {
+            padding: 10px 20px;
+            margin: 5px;
+            border: 2px solid #00d4ff;
+            background: transparent;
+            color: #00d4ff;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+
+        .friendBtn:hover {
+            background: #00d4ff;
+            color: #1a1a2e;
+        }
+
         .restartBtn {
             padding: 15px 50px;
             font-size: 1.2em;
@@ -252,6 +280,7 @@
                 <button class="charBtn locked" data-char="Max" data-unlocked="false">👧 Max</button>
                 <button class="charBtn locked" data-char="Mike" data-unlocked="false">👦 Mike</button>
                 <button class="charBtn locked" data-char="Dustin" data-unlocked="false">👦 Dustin</button>
+                <button class="charBtn" data-char="Ingeborg" data-unlocked="true">👩 Ingeborg</button>
             </div>
             <button class="startBtn" id="startBtn" disabled>START GAME</button>
         </div>
@@ -261,6 +290,10 @@
             <div class="statsText">Level: <span id="finalLevel">0</span></div>
             <div class="statsText">Distance: <span id="finalDistance">0</span>m</div>
             <div class="statsText">Vehicles Lifted: <span id="finalVehicles">0</span></div>
+            <div class="friendSelect" id="friendSelect" style="display: none;">
+                <div class="friendSelectMsg">Choose a new friend to join your adventure!</div>
+                <div id="friendButtons"></div>
+            </div>
             <button class="restartBtn" id="restartBtn">PLAY AGAIN</button>
         </div>
 

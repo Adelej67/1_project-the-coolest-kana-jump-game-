@@ -23,11 +23,12 @@ const GAME_STATE = {
 // Game Variables
 let gameState = GAME_STATE.MENU;
 let selectedCharacter = 'Kana';
-let level = 0;
-let distance = 0;
-let vehiclesLifted = 0;
+let level = 1;
+let distance = 1000;1001
+let vehiclesLifted = 2000;
 let unlockedCharacters = ['Kana'];
 let isRaining = false;
+let gameStartTime = 0;
 
 // Physics
 const GRAVITY = 0.6;
@@ -46,19 +47,23 @@ const player = {
     isLifting: false,
     liftCounter: 0,
     name: 'Kana',
-    color: '#3a0202'
 };
 
-// Chicken Object
-const chicken = {
+// Ingeborg Object - Friendly Helper
+const ingeborg = {
     x: canvas.width + 30,
     y: GROUND_LEVEL + 10,
     width: 45,
     height: 40,
-    speed: 2,
-    chaseRange: canvas.width,
-    distToPlayer: 0
+    speed: 1,
+    followRange: canvas.width * 2,
+    distToPlayer: 0,
+    name: 'Ingeborg',
+    color: '#c8ff00'
 };
+
+// Helpers array
+let helpers = [ingeborg];
 
 // Arrays for obstacles and collectibles
 let cars = [];
@@ -114,9 +119,10 @@ function startGame() {
     document.getElementById('startScreen').style.display = 'none';
     gameState = GAME_STATE.PLAYING;
     player.name = selectedCharacter;
-    level = 0;
+    level = Math.max(level, 1);
     distance = 0;
     vehiclesLifted = 0;
+    gameStartTime = Date.now();
     resetLevel();
 }
 
@@ -144,8 +150,10 @@ function resetLevel() {
     player.y = GROUND_LEVEL;
     player.velocityY = 0;
     player.isJumping = false;
-    chicken.x = canvas.width + 30;
-    chicken.speed = 2 + level * 0.5;
+    helpers.forEach((helper, i) => {
+        helper.x = player.x - 50 - i * 30;
+    });
+    ingeborg.speed = 1 + level * 0.2;
     isRaining = Math.random() > 0.7;
 }
 
@@ -158,6 +166,12 @@ function gameLoop() {
 
 function update() {
     if (gameState !== GAME_STATE.PLAYING) return;
+
+    // Check for 30 second restart
+    if (Date.now() - gameStartTime > 30000) {
+        endGame();
+        return;
+    }
 
     // Update player physics
     player.velocityY += GRAVITY;
@@ -218,8 +232,8 @@ function update() {
                 car.x = -100; // Remove car
                 return false;
             } else if (!player.isJumping) {
-                endGame();
-                return false;
+                // No death - just a small jump penalty
+                player.velocityY = -JUMP_POWER * 0.5;
             }
         }
         return car.x > -100;
@@ -249,21 +263,31 @@ function update() {
         return true;
     });
 
-    // Update chicken AI
-    chicken.distToPlayer = Math.abs(chicken.x - player.x);
+    // Update Helpers AI - Friendly Followers
+    helpers.forEach(helper => {
+        helper.distToPlayer = Math.abs(helper.x - player.x);
 
-    if (chicken.distToPlayer < chicken.chaseRange) {
-        if (chicken.x > player.x) {
-            chicken.x -= chicken.speed;
-        } else {
-            chicken.x += chicken.speed;
+        if (helper.distToPlayer > 20) { // Keep close distance
+            if (helper.x > player.x + 20) {
+                helper.x -= helper.speed;
+            } else if (helper.x < player.x - 20) {
+                helper.x += helper.speed;
+            }
         }
-    }
 
-    // Chicken collision
-    if (checkCollision(player, chicken)) {
-        endGame();
-    }
+        // Helper help - Boost when close
+        if (helper.distToPlayer < 50) {
+            player.velocityX = 3 + 1; // Speed up the game
+        } else {
+            player.velocityX = 3;
+        }
+
+        if (checkCollision(player, helper)) {
+            player.velocityY -= 5; // Extra jump boost
+            vehiclesLifted += 10; // Bonus points
+            // Don't reset position
+        }
+    });
 
     // Spawn Eggo Waffles if raining
     if (isRaining && Math.random() < 0.1) {
@@ -289,10 +313,7 @@ function update() {
         return eggo.y < canvas.height;
     });
 
-    // Level up check
-    if (vehiclesLifted >= 5 + level * 3 && level === 0) {
-        levelUp();
-    }
+    // No level up checks - level increases on death
 }
 
 function checkCollision(rect1, rect2) {
@@ -325,11 +346,64 @@ function levelUp() {
 }
 
 function endGame() {
+    level += 1;
+
+    // Unlock next character
+    const characterOrder = ['Will', 'Lucas', 'Max', 'Mike', 'Dustin'];
+    if (level <= characterOrder.length && !unlockedCharacters.includes(characterOrder[level - 1])) {
+        unlockedCharacters.push(characterOrder[level - 1]);
+
+        // Update UI
+        document.querySelectorAll('.charBtn').forEach(btn => {
+            if (btn.dataset.char === characterOrder[level - 1]) {
+                btn.classList.remove('locked');
+                btn.dataset.unlocked = 'true';
+            }
+        });
+    }
+
     gameState = GAME_STATE.GAME_OVER;
     document.getElementById('finalLevel').textContent = level;
     document.getElementById('finalDistance').textContent = Math.floor(distance / 10);
     document.getElementById('finalVehicles').textContent = Math.floor(vehiclesLifted);
     document.getElementById('gameOverScreen').classList.add('show');
+
+    // Show friend selection
+    const availableFriends = unlockedCharacters.filter(char => char !== player.name && !helpers.some(h => h.name === char));
+    if (availableFriends.length > 0) {
+        document.getElementById('friendSelect').style.display = 'block';
+        const friendButtons = document.getElementById('friendButtons');
+        friendButtons.innerHTML = '';
+        availableFriends.forEach(friend => {
+            const btn = document.createElement('button');
+            btn.className = 'friendBtn';
+            btn.textContent = friend;
+            btn.dataset.friend = friend;
+            btn.addEventListener('click', () => chooseFriend(friend));
+            friendButtons.appendChild(btn);
+        });
+    } else {
+        document.getElementById('friendSelect').style.display = 'none';
+    }
+}
+
+function chooseFriend(friend) {
+    // Add new helper
+    const newHelper = {
+        x: player.x - 50 - helpers.length * 30,
+        y: GROUND_LEVEL + 10,
+        width: 45,
+        height: 40,
+        speed: 1,
+        followRange: canvas.width * 2,
+        distToPlayer: 0,
+        name: friend,
+        color: '#c8ff00'
+    };
+    helpers.push(newHelper);
+
+    // Hide friend select
+    document.getElementById('friendSelect').style.display = 'none';
 }
 
 function draw() {
@@ -418,41 +492,54 @@ function draw() {
             }
         }
 
-        // Draw chicken
-        ctx.fillStyle = '#ff8800';
-        // Body
-        ctx.beginPath();
-        ctx.ellipse(chicken.x, chicken.y + 10, 20, 15, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Head
-        ctx.beginPath();
-        ctx.arc(chicken.x + 20, chicken.y, 12, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Beak
-        ctx.fillStyle = '#ffcc00';
-        ctx.beginPath();
-        ctx.moveTo(chicken.x + 30, chicken.y);
-        ctx.lineTo(chicken.x + 38, chicken.y);
-        ctx.lineTo(chicken.x + 30, chicken.y + 3);
-        ctx.fill();
-
-        // Eyes
-        ctx.fillStyle = '#000';
-        ctx.beginPath();
-        ctx.arc(chicken.x + 24, chicken.y - 3, 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Feathers
-        ctx.fillStyle = '#ff6600';
-        ctx.beginPath();
-        ctx.moveTo(chicken.x, chicken.y + 20);
-        ctx.lineTo(chicken.x - 10, chicken.y + 30);
-        ctx.lineTo(chicken.x + 5, chicken.y + 25);
-        ctx.fill();
+        // Draw Helpers
+        helpers.forEach(drawHelper);
 
         // Draw weather indicator
+        if (isRaining) {
+            ctx.fillStyle = 'rgba(0, 212, 255, 0.3)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+    }
+}
+
+function drawHelper(helper) {
+    // Draw Helper - Human-like character
+    ctx.fillStyle = '#ffdbac'; // Skin color for head
+    ctx.beginPath();
+    ctx.arc(helper.x, helper.y - 20, 10, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Hair (brown for Ingeborg, maybe different for others)
+    ctx.fillStyle = '#8B4513';
+    ctx.beginPath();
+    ctx.arc(helper.x, helper.y - 25, 12, 0, Math.PI);
+    ctx.fill();
+
+    // Body
+    ctx.fillStyle = '#00ff00'; // Green dress
+    ctx.fillRect(helper.x - 10, helper.y - 10, 20, 20);
+
+    // Arms
+    ctx.strokeStyle = '#ffdbac';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(helper.x - 10, helper.y - 5);
+    ctx.lineTo(helper.x - 15, helper.y + 5);
+    ctx.moveTo(helper.x + 10, helper.y - 5);
+    ctx.lineTo(helper.x + 15, helper.y + 5);
+    ctx.stroke();
+
+    // Legs
+    ctx.beginPath();
+    ctx.moveTo(helper.x - 5, helper.y + 10);
+    ctx.lineTo(helper.x - 5, helper.y + 25);
+    ctx.moveTo(helper.x + 5, helper.y + 10);
+    ctx.lineTo(helper.x + 5, helper.y + 25);
+    ctx.stroke();
+}
+
+// Start the game loop
         if (isRaining) {
             ctx.fillStyle = 'rgba(0, 212, 255, 0.3)';
             ctx.fillRect(0, 0, canvas.width, canvas.height);
